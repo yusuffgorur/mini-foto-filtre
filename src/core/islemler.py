@@ -12,3 +12,14 @@ def yukle(yol: str) -> np.ndarray:
 def kaydet(d: np.ndarray, yol: str) -> None:
     """numpy dizisini dosyaya yaz."""
     Image.fromarray(d.astype(np.uint8)).save(yol)
+
+
+# =====================================================================
+
+
+def gri(d: np.ndarray) -> np.ndarray:
+    """Gri tonlama. Göz yeşili en çok, maviyi en az görür; bu yüzden
+    ağırlıklı ortalama: 0.299*R + 0.587*G + 0.114*B."""
+    g = 0.299 * d[:, :, 0] + 0.587 * d[:, :, 1] + 0.114 * d[:, :, 2]
+    g = g.astype(np.uint8)
+    return np.stack([g, g, g], axis=2)  # üç kanala kopyala (gri de RGB'dir)
