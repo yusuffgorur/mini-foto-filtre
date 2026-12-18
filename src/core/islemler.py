@@ -30,3 +30,8 @@ def parlaklik(d: np.ndarray, miktar: int) -> np.ndarray:
     (yoksa 260 değeri 4'e döner = beyaz yerine siyah noktalar)."""
     sonuc = d.astype(np.int16) + miktar
     return np.clip(sonuc, 0, 255).astype(np.uint8)
+
+
+def negatif(d: np.ndarray) -> np.ndarray:
+    """Negatif: her değeri 255'ten çıkar. Siyah↔beyaz, renkler tersine döner."""
+    return (255 - d).astype(np.uint8)
