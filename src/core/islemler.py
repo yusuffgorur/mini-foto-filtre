@@ -23,3 +23,10 @@ def gri(d: np.ndarray) -> np.ndarray:
     g = 0.299 * d[:, :, 0] + 0.587 * d[:, :, 1] + 0.114 * d[:, :, 2]
     g = g.astype(np.uint8)
     return np.stack([g, g, g], axis=2)  # üç kanala kopyala (gri de RGB'dir)
+
+
+def parlaklik(d: np.ndarray, miktar: int) -> np.ndarray:
+    """Her piksele 'miktar' ekle/çıkar. 0-255 dışına taşmayı 'clip' önler
+    (yoksa 260 değeri 4'e döner = beyaz yerine siyah noktalar)."""
+    sonuc = d.astype(np.int16) + miktar
+    return np.clip(sonuc, 0, 255).astype(np.uint8)
