@@ -112,3 +112,16 @@ def damga(d: np.ndarray, metin: str = "© Foto Filtre") -> np.ndarray:
 
     # 3) iki katmanı üst üste bindir
     return np.array(Image.alpha_composite(im, katman).convert("RGB"))
+
+
+def dondur(d: np.ndarray) -> np.ndarray:
+    """90° saat yönünde döndür. Piksel değerleri değişmez, yalnızca yerleri değişir.
+    np.rot90 varsayılan olarak sola döndürür; k=-1 ile sağa (saat yönü) döndürürüz.
+    .copy() ile diziyi yeniden bitişik (contiguous) yaparız ki Pillow sorunsuz göstersin."""
+    return np.rot90(d, k=-1).copy()
+
+
+def aynala(d: np.ndarray) -> np.ndarray:
+    """Yatay aynalama (sağ-sol ters çevir). Geometrik bir işlemdir:
+    piksel değerleri değişmez, her satır ters çevrilir. .copy() ile dizi bitişik kalır."""
+    return np.fliplr(d).copy()
