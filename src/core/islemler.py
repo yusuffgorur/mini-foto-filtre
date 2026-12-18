@@ -1,5 +1,6 @@
 """Saf görüntü işleme çekirdeği: numpy dizisi alır, numpy dizisi döndürür."""
 
+from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -132,3 +133,90 @@ def keskinlestir(d: np.ndarray) -> np.ndarray:
     böylece kenarlar/ayrıntılar daha net görünür."""
     im = Image.fromarray(d).filter(ImageFilter.SHARPEN)
     return np.array(im)
+
+
+def sihirli_degnek_maskesi(
+    d: np.ndarray,
+    x: int,
+    y: int,
+    tolerans: int = 30,
+    yontem: str = "bfs",
+) -> np.ndarray:
+    """Tıklanan (x, y) pikselinden başlayıp renk toleransı içindeki 4-komşuları
+    iteratif graf gezinme (BFS kuyruk / DFS yığın) ile bulur ve bool maske döndürür.
+
+    Saf özyineleme (recursion) büyük bölgelerde Python özyineleme sınırına çarpıp
+    çöker; bu yüzden açık kuyruk (deque) veya yığın (list) ve ziyaret matrisi kullanılır.
+    """
+    yukseklik, genislik = d.shape[:2]
+    ziyaret = np.zeros((yukseklik, genislik), dtype=bool)
+
+    if not (0 <= x < genislik and 0 <= y < yukseklik):
+        return ziyaret
+
+    yontem = yontem.lower()
+    if yontem not in ("bfs", "dfs"):
+        raise ValueError(f"Geçersiz gezinme yöntemi: {yontem!r} ('bfs' veya 'dfs' olmalı)")
+
+    # Başlangıç pikselinin rengiyle Öklid uzaklığı tolerans içinde olan aday pikseller
+    hedef = d[y, x].astype(np.int32)
+    fark = d.astype(np.int32) - hedef
+    uygun = (fark[:, :, 0] ** 2 + fark[:, :, 1] ** 2 + fark[:, :, 2] ** 2) <= tolerans * tolerans
+
+    uygun_liste = uygun.tolist()
+    ziyaret_liste = [[False] * genislik for _ in range(yukseklik)]
+    ziyaret_liste[y][x] = True
+
+    if yontem == "bfs":
+        # BFS (Genişlik Öncelikli Arama): FIFO kuyruk (deque)
+        kuyruk: deque[tuple[int, int]] = deque([(y, x)])
+        while kuyruk:
+            cy, cx = kuyruk.popleft()
+            if cy > 0 and not ziyaret_liste[cy - 1][cx] and uygun_liste[cy - 1][cx]:
+                ziyaret_liste[cy - 1][cx] = True
+                kuyruk.append((cy - 1, cx))
+            if cy + 1 < yukseklik and not ziyaret_liste[cy + 1][cx] and uygun_liste[cy + 1][cx]:
+                ziyaret_liste[cy + 1][cx] = True
+                kuyruk.append((cy + 1, cx))
+            if cx > 0 and not ziyaret_liste[cy][cx - 1] and uygun_liste[cy][cx - 1]:
+                ziyaret_liste[cy][cx - 1] = True
+                kuyruk.append((cy, cx - 1))
+            if cx + 1 < genislik and not ziyaret_liste[cy][cx + 1] and uygun_liste[cy][cx + 1]:
+                ziyaret_liste[cy][cx + 1] = True
+                kuyruk.append((cy, cx + 1))
+    else:
+        # DFS (Derinlik Öncelikli Arama): LIFO yığın (list)
+        yigin: list[tuple[int, int]] = [(y, x)]
+        while yigin:
+            cy, cx = yigin.pop()
+            if cy > 0 and not ziyaret_liste[cy - 1][cx] and uygun_liste[cy - 1][cx]:
+                ziyaret_liste[cy - 1][cx] = True
+                yigin.append((cy - 1, cx))
+            if cy + 1 < yukseklik and not ziyaret_liste[cy + 1][cx] and uygun_liste[cy + 1][cx]:
+                ziyaret_liste[cy + 1][cx] = True
+                yigin.append((cy + 1, cx))
+            if cx > 0 and not ziyaret_liste[cy][cx - 1] and uygun_liste[cy][cx - 1]:
+                ziyaret_liste[cy][cx - 1] = True
+                yigin.append((cy, cx - 1))
+            if cx + 1 < genislik and not ziyaret_liste[cy][cx + 1] and uygun_liste[cy][cx + 1]:
+                ziyaret_liste[cy][cx + 1] = True
+                yigin.append((cy, cx + 1))
+
+    ziyaret[:, :] = ziyaret_liste
+    return ziyaret
+
+
+def boya_kovasi(
+    d: np.ndarray,
+    x: int,
+    y: int,
+    renk: tuple[int, int, int] = (230, 57, 70),
+    tolerans: int = 30,
+    yontem: str = "bfs",
+) -> np.ndarray:
+    """Boya kovası (flood fill): tıklanan pikselden renk toleransı içinde
+    komşulara yayılarak bölgeyi verilen RGB rengine boyar."""
+    maske = sihirli_degnek_maskesi(d, x, y, tolerans=tolerans, yontem=yontem)
+    sonuc = d.copy()
+    sonuc[maske] = np.array(renk, dtype=np.uint8)
+    return sonuc
