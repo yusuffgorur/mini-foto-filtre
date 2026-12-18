@@ -1,7 +1,7 @@
 """Saf görüntü işleme çekirdeği: numpy dizisi alır, numpy dizisi döndürür."""
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 
 def yukle(yol: str) -> np.ndarray:
@@ -54,3 +54,18 @@ def sepya(d: np.ndarray) -> np.ndarray:
     yb = 0.272 * r + 0.534 * g + 0.131 * b
     out = np.stack([yr, yg, yb], axis=2)
     return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def bulanik(d: np.ndarray, yaricap: float = 3) -> np.ndarray:
+    """Bulanıklaştırma (Gauss). Her piksel komşularının ortalamasına kayar;
+    Pillow bu matematiği bizim için yapar."""
+    im = Image.fromarray(d).filter(ImageFilter.GaussianBlur(yaricap))
+    return np.array(im)
+
+
+def kenar(d: np.ndarray) -> np.ndarray:
+    """Kenar bulma: komşu pikseller arasındaki ani değişimleri işaretler.
+    Pillow'un FIND_EDGES filtresiyle; sonuç tek kanalı üçe kopyalanır."""
+    im = Image.fromarray(d).convert("L").filter(ImageFilter.FIND_EDGES)
+    k = np.array(im).astype(np.uint8)
+    return np.stack([k, k, k], axis=2)
