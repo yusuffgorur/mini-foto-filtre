@@ -35,3 +35,11 @@ def parlaklik(d: np.ndarray, miktar: int) -> np.ndarray:
 def negatif(d: np.ndarray) -> np.ndarray:
     """Negatif: her değeri 255'ten çıkar. Siyah↔beyaz, renkler tersine döner."""
     return (255 - d).astype(np.uint8)
+
+
+def esik(d: np.ndarray, t: int = 128) -> np.ndarray:
+    """Eşikleme: önce gri yap, sonra her piksel t'den büyükse BEYAZ değilse SİYAH.
+    Fotoğrafı saf siyah-beyaza indirger (ara ton yok)."""
+    g = gri(d)[:, :, 0]
+    bw = np.where(g >= t, 255, 0).astype(np.uint8)
+    return np.stack([bw, bw, bw], axis=2)
