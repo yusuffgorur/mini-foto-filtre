@@ -1,7 +1,7 @@
 """Saf görüntü işleme çekirdeği: numpy dizisi alır, numpy dizisi döndürür."""
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
 def yukle(yol: str) -> np.ndarray:
@@ -69,3 +69,46 @@ def kenar(d: np.ndarray) -> np.ndarray:
     im = Image.fromarray(d).convert("L").filter(ImageFilter.FIND_EDGES)
     k = np.array(im).astype(np.uint8)
     return np.stack([k, k, k], axis=2)
+
+
+def _yazi_tipi(boyut: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Türkçe karakterleri destekleyen sistem fontunu yükle; yoksa varsayılanı kullan."""
+    for ad in ("segoeui.ttf", "arial.ttf", "DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(ad, boyut)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def damga(d: np.ndarray, metin: str = "© Foto Filtre") -> np.ndarray:
+    """Fotoğrafın sağ alt köşesine yarı saydam siyah şerit ve beyaz damga basar."""
+    metin = metin.strip()
+    if not metin:
+        return d.copy()
+
+    im = Image.fromarray(d).convert("RGBA")
+    # 1) ayrı, tamamen şeffaf bir katman
+    katman = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ciz = ImageDraw.Draw(katman)
+
+    font = _yazi_tipi(max(14, int(im.height * 0.068)))
+    sol, ust, sag, alt = ciz.textbbox((0, 0), metin, font=font)
+    metin_g, metin_y = sag - sol, alt - ust
+
+    pad_x, pad_y = 8, 5
+    kenar_bosluk = 8
+    kutu_g = metin_g + 2 * pad_x
+    kutu_y = metin_y + 2 * pad_y
+
+    x0 = max(0, im.width - kutu_g - kenar_bosluk)
+    y0 = max(0, im.height - kutu_y - kenar_bosluk)
+    x1 = min(im.width, x0 + kutu_g)
+    y1 = min(im.height, y0 + kutu_y)
+
+    # 2) katmana yarı saydam şerit (%43 opak siyah) + beyaz yazı
+    ciz.rectangle([x0, y0, x1, y1], fill=(0, 0, 0, 110))
+    ciz.text((x0 + pad_x - sol, y0 + pad_y - ust), metin, font=font, fill=(255, 255, 255, 235))
+
+    # 3) iki katmanı üst üste bindir
+    return np.array(Image.alpha_composite(im, katman).convert("RGB"))
