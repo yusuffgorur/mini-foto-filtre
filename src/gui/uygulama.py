@@ -96,6 +96,34 @@ class Uygulama:
             bd=0,
         ).pack(side="left")
 
+        # Canlı parlaklık kaydırıcısı (Scale)
+        kaydirici_cerceve = tk.Frame(self.kontroller, bg=ARKA_PLAN, pady=4)
+        kaydirici_cerceve.pack(fill="x", padx=18)
+        tk.Label(
+            kaydirici_cerceve,
+            text="Parlaklık",
+            bg=ARKA_PLAN,
+            fg=IKINCIL_YAZI,
+            font=("Segoe UI", 9),
+        ).pack(side="left", padx=(0, 8))
+        self._kaydirici_guncelleniyor = False
+        self.kaydirici = tk.Scale(
+            kaydirici_cerceve,
+            from_=-100,
+            to=100,
+            orient="horizontal",
+            command=self.kaydir,
+            bg=ARKA_PLAN,
+            fg=YAZI_RENK,
+            troughcolor=GIRIS_BG,
+            activebackground=VURGU_BG,
+            highlightthickness=0,
+            bd=0,
+            length=290,
+            font=("Segoe UI", 8),
+        )
+        self.kaydirici.pack(side="left", fill="x", expand=True)
+
         # Alt durum çubuğu (her zaman en altta kalır)
         self.durum = tk.Label(
             kok,
@@ -111,6 +139,7 @@ class Uygulama:
 
         # Başlangıç fotoğrafını yükle
         self.orijinal = F.yukle(str(ORNEK_YOL))
+        self.taban = self.orijinal.copy()
         self.dizi = self.orijinal.copy()
         self.tk_resim: ImageTk.PhotoImage | None = None
 
@@ -143,9 +172,19 @@ class Uygulama:
             ).pack(side="left", padx=4)
         return cerceve
 
+    def _kaydiriciyi_sifirla(self) -> None:
+        """Yeni filtre/damga sonrası tabanı güncelleyip kaydırıcıyı 0'a döndürür."""
+        self.taban = self.dizi.copy()
+        self._kaydirici_guncelleniyor = True
+        try:
+            self.kaydirici.set(0)
+        finally:
+            self._kaydirici_guncelleniyor = False
+
     def uygula(self, fn: Callable, ad: str = "Filtre") -> None:
         """Bir çekirdek filtresini güncel görüntüye uygular ve ekranda gösterir."""
         self.dizi = fn(self.dizi)
+        self._kaydiriciyi_sifirla()
         self.goster()
         self._durum_guncelle(f"Uygulandı: {ad}")
 
@@ -153,8 +192,19 @@ class Uygulama:
         """Metin kutusundaki yazıyı fotoğrafın sağ alt köşesine damgalar."""
         metin = self.damga_metni.get()
         self.dizi = F.damga(self.dizi, metin)
+        self._kaydiriciyi_sifirla()
         self.goster()
         self._durum_guncelle(f"Damga eklendi: {metin.strip() or '—'}")
+
+    def kaydir(self, deger: str) -> None:
+        """Kaydırıcı hareket ettikçe taban görüntüye anlık parlaklık uygular."""
+        if self._kaydirici_guncelleniyor or not hasattr(self, "taban"):
+            return
+        miktar = int(float(deger))
+        self.dizi = F.parlaklik(self.taban, miktar)
+        self.goster()
+        isaret = f"+{miktar}" if miktar > 0 else str(miktar)
+        self._durum_guncelle(f"Parlaklık: {isaret}")
 
     def goster(self) -> None:
         """Güncel numpy dizisini Tkinter penceresinde gösterir."""
