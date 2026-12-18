@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Callable
 import tkinter as tk
+from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
 from src.core import islemler as F
@@ -43,6 +44,17 @@ class Uygulama:
         # Kontrol alanı
         self.kontroller = tk.Frame(kok, bg=ARKA_PLAN, padx=12, pady=4)
         self.kontroller.pack(fill="x")
+
+        # Üst çubuk: Aç · Sıfırla · Döndür · Aynala · Kaydet
+        self._buton_cubugu(
+            [
+                ("📂 Aç", self.ac),
+                ("↩ Sıfırla", self.sifirla),
+                ("↻ Döndür", lambda: self.uygula(F.dondur, "Döndür")),
+                ("⇄ Aynala", lambda: self.uygula(F.aynala, "Aynala")),
+                ("💾 Kaydet", self.kaydet),
+            ]
+        )
 
         # Filtre buton çubukları
         self._buton_cubugu(
@@ -205,6 +217,54 @@ class Uygulama:
         self.goster()
         isaret = f"+{miktar}" if miktar > 0 else str(miktar)
         self._durum_guncelle(f"Parlaklık: {isaret}")
+
+    def ac(self) -> None:
+        """Dosya seçme penceresiyle yeni fotoğraf yükler."""
+        yol = filedialog.askopenfilename(
+            title="Fotoğraf Aç",
+            filetypes=[
+                ("Görüntü dosyaları", "*.png *.jpg *.jpeg *.bmp *.webp"),
+                ("Tüm dosyalar", "*.*"),
+            ],
+        )
+        if not yol:
+            return
+        try:
+            self.orijinal = F.yukle(yol)
+        except OSError as hata:
+            messagebox.showerror("Dosya Açılamadı", f"Fotoğraf okunamadı:\n{hata}")
+            return
+        self.dizi = self.orijinal.copy()
+        self._kaydiriciyi_sifirla()
+        self.goster()
+        self._durum_guncelle(f"Açıldı: {Path(yol).name}")
+
+    def sifirla(self) -> None:
+        """Tüm filtreleri geri alıp orijinal fotoğrafa döner."""
+        self.dizi = self.orijinal.copy()
+        self._kaydiriciyi_sifirla()
+        self.goster()
+        self._durum_guncelle("Sıfırlandı")
+
+    def kaydet(self) -> None:
+        """Güncel görüntüyü kullanıcının seçtiği dosyaya yazar."""
+        yol = filedialog.asksaveasfilename(
+            title="Fotoğrafı Kaydet",
+            defaultextension=".png",
+            filetypes=[
+                ("PNG", "*.png"),
+                ("JPEG", "*.jpg *.jpeg"),
+                ("Tüm dosyalar", "*.*"),
+            ],
+        )
+        if not yol:
+            return
+        try:
+            F.kaydet(self.dizi, yol)
+        except OSError as hata:
+            messagebox.showerror("Kaydetme Hatası", f"Dosya kaydedilemedi:\n{hata}")
+            return
+        self._durum_guncelle(f"Kaydedildi: {Path(yol).name}")
 
     def goster(self) -> None:
         """Güncel numpy dizisini Tkinter penceresinde gösterir."""
