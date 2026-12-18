@@ -125,3 +125,10 @@ def aynala(d: np.ndarray) -> np.ndarray:
     """Yatay aynalama (sağ-sol ters çevir). Geometrik bir işlemdir:
     piksel değerleri değişmez, her satır ters çevrilir. .copy() ile dizi bitişik kalır."""
     return np.fliplr(d).copy()
+
+
+def keskinlestir(d: np.ndarray) -> np.ndarray:
+    """Keskinleştirme. Bulanığın tersi: komşu pikseller arası farkları artırır,
+    böylece kenarlar/ayrıntılar daha net görünür."""
+    im = Image.fromarray(d).filter(ImageFilter.SHARPEN)
+    return np.array(im)
