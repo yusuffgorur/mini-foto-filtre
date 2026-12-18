@@ -1,6 +1,7 @@
 """Mini Foto Filtre — Tkinter grafik arayüzü."""
 
 from pathlib import Path
+from typing import Callable
 import tkinter as tk
 from PIL import Image, ImageTk
 
@@ -39,6 +40,29 @@ class Uygulama:
         )
         self.resim_etiketi.pack()
 
+        # Kontrol alanı
+        self.kontroller = tk.Frame(kok, bg=ARKA_PLAN, padx=12, pady=4)
+        self.kontroller.pack(fill="x")
+
+        # Filtre buton çubukları
+        self._buton_cubugu(
+            [
+                ("Gri", lambda: self.uygula(F.gri, "Gri")),
+                ("Parlak +", lambda: self.uygula(lambda d: F.parlaklik(d, 40), "Parlak +")),
+                ("Karart −", lambda: self.uygula(lambda d: F.parlaklik(d, -40), "Karart −")),
+                ("Negatif", lambda: self.uygula(F.negatif, "Negatif")),
+            ]
+        )
+        self._buton_cubugu(
+            [
+                ("Eşikle", lambda: self.uygula(lambda d: F.esik(d, 128), "Eşikle")),
+                ("Sepya", lambda: self.uygula(F.sepya, "Sepya")),
+                ("Bulanık", lambda: self.uygula(lambda d: F.bulanik(d, 3), "Bulanık")),
+                ("Kenar", lambda: self.uygula(F.kenar, "Kenar")),
+                ("Keskinleştir", lambda: self.uygula(F.keskinlestir, "Keskinleştir")),
+            ]
+        )
+
         # Alt durum çubuğu (her zaman en altta kalır)
         self.durum = tk.Label(
             kok,
@@ -59,6 +83,38 @@ class Uygulama:
 
         self.goster()
         self._durum_guncelle(f"Açıldı: {ORNEK_YOL.name}")
+
+    def _buton_cubugu(
+        self,
+        dugmeler: list[tuple[str, Callable[[], None]]],
+        ebeveyn: tk.Widget | None = None,
+    ) -> tk.Frame:
+        """Verilen (metin, komut) çiftlerinden bir buton satırı oluşturur."""
+        cerceve = tk.Frame(ebeveyn or self.kontroller, bg=ARKA_PLAN, pady=3)
+        cerceve.pack()
+        for metin, komut in dugmeler:
+            tk.Button(
+                cerceve,
+                text=metin,
+                command=komut,
+                bg=BUTON_BG,
+                fg=YAZI_RENK,
+                activebackground=BUTON_AKTIF,
+                activeforeground=YAZI_RENK,
+                relief="flat",
+                font=("Segoe UI", 9),
+                padx=12,
+                pady=6,
+                cursor="hand2",
+                bd=0,
+            ).pack(side="left", padx=4)
+        return cerceve
+
+    def uygula(self, fn: Callable, ad: str = "Filtre") -> None:
+        """Bir çekirdek filtresini güncel görüntüye uygular ve ekranda gösterir."""
+        self.dizi = fn(self.dizi)
+        self.goster()
+        self._durum_guncelle(f"Uygulandı: {ad}")
 
     def goster(self) -> None:
         """Güncel numpy dizisini Tkinter penceresinde gösterir."""
