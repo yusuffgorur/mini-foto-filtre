@@ -63,6 +63,39 @@ class Uygulama:
             ]
         )
 
+        # Damga satırı: metin kutusu + Damga Ekle butonu
+        damga_cerceve = tk.Frame(self.kontroller, bg=ARKA_PLAN, pady=6)
+        damga_cerceve.pack()
+        self.damga_metni = tk.Entry(
+            damga_cerceve,
+            width=24,
+            bg=GIRIS_BG,
+            fg=YAZI_RENK,
+            insertbackground=YAZI_RENK,
+            relief="flat",
+            font=("Segoe UI", 10),
+            highlightthickness=1,
+            highlightbackground="#34465e",
+            highlightcolor=VURGU_BG,
+        )
+        self.damga_metni.insert(0, "© Adınız")
+        self.damga_metni.pack(side="left", ipady=5, padx=(0, 6))
+        tk.Button(
+            damga_cerceve,
+            text="Damga Ekle",
+            command=self.damgala,
+            bg=VURGU_BG,
+            fg="#ffffff",
+            activebackground="#4c93d6",
+            activeforeground="#ffffff",
+            relief="flat",
+            font=("Segoe UI", 9, "bold"),
+            padx=14,
+            pady=6,
+            cursor="hand2",
+            bd=0,
+        ).pack(side="left")
+
         # Alt durum çubuğu (her zaman en altta kalır)
         self.durum = tk.Label(
             kok,
@@ -115,6 +148,13 @@ class Uygulama:
         self.dizi = fn(self.dizi)
         self.goster()
         self._durum_guncelle(f"Uygulandı: {ad}")
+
+    def damgala(self) -> None:
+        """Metin kutusundaki yazıyı fotoğrafın sağ alt köşesine damgalar."""
+        metin = self.damga_metni.get()
+        self.dizi = F.damga(self.dizi, metin)
+        self.goster()
+        self._durum_guncelle(f"Damga eklendi: {metin.strip() or '—'}")
 
     def goster(self) -> None:
         """Güncel numpy dizisini Tkinter penceresinde gösterir."""
