@@ -43,3 +43,14 @@ def esik(d: np.ndarray, t: int = 128) -> np.ndarray:
     g = gri(d)[:, :, 0]
     bw = np.where(g >= t, 255, 0).astype(np.uint8)
     return np.stack([bw, bw, bw], axis=2)
+
+
+def sepya(d: np.ndarray) -> np.ndarray:
+    """Sepya (eski fotoğraf tonu): her kanalı üç kanalın ağırlıklı toplamıyla
+    yeniden hesapla. Bir 'renk karıştırma' örneği."""
+    r, g, b = d[:, :, 0], d[:, :, 1], d[:, :, 2]
+    yr = 0.393 * r + 0.769 * g + 0.189 * b
+    yg = 0.349 * r + 0.686 * g + 0.168 * b
+    yb = 0.272 * r + 0.534 * g + 0.131 * b
+    out = np.stack([yr, yg, yb], axis=2)
+    return np.clip(out, 0, 255).astype(np.uint8)
